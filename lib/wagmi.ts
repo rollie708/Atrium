@@ -1,76 +1,78 @@
 'use client';
 
-import { connectorsForWallets } from '@rainbow-me/rainbowkit';
-import {
-  coinbaseWallet,
-  injectedWallet,
-  metaMaskWallet,
-  rabbyWallet,
-  trustWallet,
-  walletConnectWallet,
-} from '@rainbow-me/rainbowkit/wallets';
 import { createConfig, http } from 'wagmi';
 import { arbitrum, base, mainnet } from 'wagmi/chains';
-import { getDetectedWallets, startWalletDiscovery, type KnownWallet } from './walletDetect';
+import { coinbaseWallet, injected, walletConnect } from 'wagmi/connectors';
+import { findLegacyProvider, startWalletDiscovery, type KnownWallet } from './walletDetect';
 
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '';
 
-/** WalletConnect carries QR codes and mobile wallets (MetaMask Mobile, the Trust Wallet app, and others). */
+/** WalletConnect adds QR codes and any mobile wallet that supports it. */
 export const hasWalletConnect = projectId.length > 0;
 
 if (!hasWalletConnect && process.env.NODE_ENV === 'development') {
   console.warn(
-    '[Atrium] NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is not set. Installed browser wallets and Coinbase Wallet connect ' +
-      'normally; add a free project ID from cloud.reown.com to enable QR codes and mobile wallets. See README.',
+    '[Atrium] NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is not set. Browser wallets, Coinbase and the phone app links work ' +
+      'normally; add a free project ID from cloud.reown.com to also offer WalletConnect. See README.',
   );
 }
 
 /*
- * Wallet list.
+ * Connectors behind Atrium's connect modal (components/wallet/ConnectWalletModal.tsx).
  *
- * MetaMask, Rabby, Trust Wallet and Coinbase Wallet always connect through their browser extension when
- * it is installed. RainbowKit matches them by their EIP-6963 rdns, so an installed wallet is found even
- * when another extension has taken window.ethereum, and wagmi's multiInjectedProviderDiscovery adds any
- * other announced wallet (Phantom, OKX, Brave and so on) to the modal as well.
- *
- * Without a WalletConnect project ID there is no relay for QR codes. A wallet that is not installed would
- * then open a QR screen that cannot work, so in that case only installed wallets are listed (detected the
- * same way, before the modal is built), plus Coinbase Wallet, whose Smart Wallet needs no extension.
+ *  - Installed extensions announce themselves over EIP-6963. multiInjectedProviderDiscovery turns each one
+ *    into its own connector (its id is the wallet's rdns), so MetaMask, OKX, Rabby and Trust can all be
+ *    installed at once and each connects to the right extension.
+ *  - The legacy connectors below cover wallets and in-app browsers that only set window.ethereum.
+ *  - 'injected' is the Browser Wallet tile: whatever wallet owns window.ethereum.
+ *  - Coinbase uses Coinbase's SDK: the extension when installed, otherwise the Smart Wallet sign-in window.
+ *  - WalletConnect is added when a project ID is configured.
  */
 startWalletDiscovery();
 
-type WalletGroups = Parameters<typeof connectorsForWallets>[0];
-type CreateWallet = WalletGroups[number]['wallets'][number];
-
-const NAMED: Record<KnownWallet, CreateWallet> = {
-  metamask: metaMaskWallet,
-  rabby: rabbyWallet,
-  trust: trustWallet,
-  coinbase: coinbaseWallet,
+const LEGACY_NAMES: Record<Exclude<KnownWallet, 'coinbase'>, string> = {
+  metamask: 'MetaMask',
+  okx: 'OKX Wallet',
+  rabby: 'Rabby Wallet',
+  trust: 'Trust Wallet',
 };
 
-function walletList(): WalletGroups {
-  if (hasWalletConnect) {
-    return [
-      { groupName: 'Popular', wallets: [metaMaskWallet, rabbyWallet, trustWallet, coinbaseWallet] },
-      { groupName: 'More', wallets: [walletConnectWallet, injectedWallet] },
-    ];
-  }
-  const detected = getDetectedWallets();
-  const installed = (Object.keys(NAMED) as KnownWallet[]).filter((id) => id !== 'coinbase' && detected.some((w) => w.id === id));
-  return [
-    { groupName: 'Popular', wallets: [...installed.map((id) => NAMED[id]), coinbaseWallet] },
-    // Catches any other injected wallet that does not announce itself.
-    { groupName: 'More', wallets: [injectedWallet] },
-  ];
-}
+/** Connector id for a wallet's legacy (window.ethereum) provider. */
+export const legacyConnectorId = (id: KnownWallet) => `${id}Legacy`;
 
-const connectors = connectorsForWallets(walletList(), {
-  appName: 'Atrium',
-  appDescription: 'Multi-chain risk desk',
-  // RainbowKit requires a value; it is only contacted when a WalletConnect wallet is used.
-  projectId: projectId || 'atrium-no-walletconnect',
-});
+const legacyConnectors = (Object.keys(LEGACY_NAMES) as (keyof typeof LEGACY_NAMES)[]).map((id) =>
+  injected({
+    shimDisconnect: true,
+    target: {
+      id: legacyConnectorId(id),
+      name: LEGACY_NAMES[id],
+      // Resolved at connect time, so a wallet that injects late is still found.
+      provider: () => findLegacyProvider(id) as any,
+    },
+  }),
+);
+
+const appUrl = typeof window === 'undefined' ? 'https://atrium.app' : window.location.origin;
+
+const connectors = [
+  injected({ shimDisconnect: true }),
+  ...legacyConnectors,
+  coinbaseWallet({ appName: 'Atrium' }),
+  ...(hasWalletConnect
+    ? [
+        walletConnect({
+          projectId,
+          showQrModal: true,
+          metadata: {
+            name: 'Atrium',
+            description: 'Multi-chain risk desk',
+            url: appUrl,
+            icons: [`${appUrl}/icon.svg`],
+          },
+        }),
+      ]
+    : []),
+];
 
 export const wagmiConfig = createConfig({
   connectors,
@@ -80,7 +82,6 @@ export const wagmiConfig = createConfig({
     [arbitrum.id]: http(),
     [base.id]: http(),
   },
-  // Lists every EIP-6963 wallet the browser announces, not only the ones named above.
   multiInjectedProviderDiscovery: true,
   ssr: false,
 });

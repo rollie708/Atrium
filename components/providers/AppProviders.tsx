@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { WagmiProvider } from 'wagmi';
 import { ConnectGate } from '@/components/layout/ConnectGate';
 import { Toaster } from '@/components/ui/Toaster';
+import { ConnectWalletModal } from '@/components/wallet/ConnectWalletModal';
 import { wagmiConfig } from '@/lib/wagmi';
 import { useAtriumStore } from '@/store/useAtriumStore';
 import { WalletSync } from './WalletSync';
@@ -21,7 +22,10 @@ const baseTheme = darkTheme({
   fontStack: 'system',
 });
 
-/** RainbowKit in the terminal palette: #141414 sheet, #2A2A2A hairlines, teal accent with near-black text. */
+/*
+ * RainbowKit now supplies only the account menu (opened from the address chip in the top bar), in the
+ * terminal palette. Connecting goes through Atrium's own modal, ConnectWalletModal, built on wagmi.
+ */
 const atriumTheme: Theme = {
   ...baseTheme,
   colors: {
@@ -80,20 +84,12 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider
-          theme={atriumTheme}
-          modalSize="compact"
-          appInfo={{
-            appName: 'Atrium',
-            disclaimer: ({ Text }) => (
-              <Text>Connecting shares your address only. Atrium never signs or executes anything without your approval.</Text>
-            ),
-          }}
-        >
+        <RainbowKitProvider theme={atriumTheme} appInfo={{ appName: 'Atrium' }}>
           <MotionConfig reducedMotion="user">
             <WalletSync />
             <ConnectGate>{children}</ConnectGate>
             <Toaster />
+            <ConnectWalletModal />
           </MotionConfig>
         </RainbowKitProvider>
       </QueryClientProvider>

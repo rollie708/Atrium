@@ -1,12 +1,12 @@
 'use client';
 
-import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useAccount } from 'wagmi';
 import { ChainBadge } from '@/components/shared/ChainBadge';
+import { openWalletModal, useWalletModal } from '@/components/wallet/walletModalStore';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { MaskLines } from '@/components/site/Reveal';
 import { Button } from '@/components/ui/Button';
@@ -62,7 +62,7 @@ function WalletStatus() {
           <span className="text-muted">
             {STATIC_HOST
               ? 'No wallet extension can reach this preview. Extensions often cannot inject into a page shown inside another site; your deployed Atrium connects normally.'
-              : 'No browser wallet found. Connect a mobile wallet with WalletConnect, or use Coinbase Wallet.'}
+              : 'No browser wallet found. Open Atrium in your wallet app, or connect with Coinbase.'}
           </span>
         )}
       </p>
@@ -86,6 +86,7 @@ function ConnectScreen() {
   const { status } = useAccount();
   const connectWallet = useAtriumStore((s) => s.connectWallet);
   const waiting = status === 'connecting' || status === 'reconnecting';
+  const modalOpen = useWalletModal((s) => s.open);
 
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-[1.05fr_1fr]">
@@ -108,28 +109,25 @@ function ConnectScreen() {
                 Atrium builds one book from every chain you hold positions on, and keeps it inside the limits you set.
               </p>
               <div className="mt-9 space-y-3">
-                <ConnectButton.Custom>
-                  {({ openConnectModal, mounted, connectModalOpen }) => (
-                    <Magnetic className="w-full" max={6} strength={0.15}>
-                      <Button
-                        variant="primary"
-                        size="xl"
-                        className="w-full uppercase tracking-[0.06em]"
-                        disabled={!mounted}
-                        onClick={openConnectModal}
-                      >
-                        {waiting || connectModalOpen ? (
-                          <>
-                            <Spinner size={18} />
-                            Waiting for your wallet
-                          </>
-                        ) : (
-                          'Connect wallet'
-                        )}
-                      </Button>
-                    </Magnetic>
-                  )}
-                </ConnectButton.Custom>
+                <Magnetic className="w-full" max={6} strength={0.15}>
+                  <Button
+                    variant="primary"
+                    size="xl"
+                    className="h-14 w-full rounded-[12px] text-[17px] font-bold tracking-[-0.01em]"
+                    onClick={openWalletModal}
+                    aria-haspopup="dialog"
+                    aria-expanded={modalOpen}
+                  >
+                    {waiting ? (
+                      <>
+                        <Spinner size={18} />
+                        Waiting for your wallet
+                      </>
+                    ) : (
+                      'Connect Wallet'
+                    )}
+                  </Button>
+                </Magnetic>
                 {STATIC_HOST && (
                   <Button variant="ghost" size="md" className="w-full" onClick={() => connectWallet(DEMO_ADDRESS, 'demo')}>
                     Continue with a sample address

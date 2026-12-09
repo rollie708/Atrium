@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 /*
  * Finds wallets installed in this browser, the way wagmi and RainbowKit do:
- *  1. EIP-6963: every modern extension (MetaMask, Rabby, Trust, Coinbase and others) announces itself,
+ *  1. EIP-6963: every modern extension (MetaMask, OKX, Coinbase, Rabby, Trust and others) announces itself,
  *     so several wallets can coexist without fighting over window.ethereum.
  *  2. Legacy window.ethereum, including the window.ethereum.providers list some wallets publish,
  *     for older extensions and in-app wallet browsers.
@@ -18,7 +18,7 @@ export interface Eip1193Provider {
   [flag: string]: unknown;
 }
 
-export type KnownWallet = 'metamask' | 'rabby' | 'trust' | 'coinbase';
+export type KnownWallet = 'metamask' | 'okx' | 'coinbase' | 'rabby' | 'trust';
 
 export interface DetectedWallet {
   /** A known wallet id, or the announcing wallet's rdns */
@@ -33,9 +33,10 @@ export interface DetectedWallet {
 
 export const KNOWN_WALLETS: { id: KnownWallet; name: string; rdns: string[]; install: string }[] = [
   { id: 'metamask', name: 'MetaMask', rdns: ['io.metamask', 'io.metamask.flask'], install: 'https://metamask.io/download/' },
+  { id: 'okx', name: 'OKX Wallet', rdns: ['com.okex.wallet'], install: 'https://www.okx.com/web3' },
+  { id: 'coinbase', name: 'Coinbase Wallet', rdns: ['com.coinbase.wallet'], install: 'https://www.coinbase.com/wallet/downloads' },
   { id: 'rabby', name: 'Rabby', rdns: ['io.rabby'], install: 'https://rabby.io/' },
   { id: 'trust', name: 'Trust Wallet', rdns: ['com.trustwallet.app'], install: 'https://trustwallet.com/download' },
-  { id: 'coinbase', name: 'Coinbase Wallet', rdns: ['com.coinbase.wallet'], install: 'https://www.coinbase.com/wallet/downloads' },
 ];
 
 const byRdns = new Map(KNOWN_WALLETS.flatMap((w) => w.rdns.map((r) => [r, w.id] as const)));
@@ -68,6 +69,7 @@ function add(w: DetectedWallet) {
 /** Identifies a legacy injected provider by the flags wallets set on it. */
 function legacyId(p: Eip1193Provider): KnownWallet | 'injected' {
   if (p.isRabby) return 'rabby';
+  if (p.isOkxWallet || p.isOKExWallet) return 'okx';
   if (p.isTrust || p.isTrustWallet) return 'trust';
   if (p.isCoinbaseWallet || p.isCoinbaseBrowser) return 'coinbase';
   // Several wallets set isMetaMask for compatibility; the ones above are ruled out first.
@@ -75,21 +77,45 @@ function legacyId(p: Eip1193Provider): KnownWallet | 'injected' {
   return 'injected';
 }
 
-function scanLegacy() {
-  let eth: any;
+/** Every provider reachable through window.ethereum (and its providers list), plus OKX's own window.okxwallet. */
+function legacyProviders(): Eip1193Provider[] {
+  const out: Eip1193Provider[] = [];
   try {
-    eth = (window as any).ethereum;
+    const w = window as any;
+    const eth = w.ethereum;
+    if (eth?.request) out.push(...(Array.isArray(eth.providers) && eth.providers.length ? eth.providers : [eth]));
+    if (w.okxwallet?.request && !out.includes(w.okxwallet)) out.push(w.okxwallet);
   } catch {
-    return;
+    // Some sandboxed frames throw on window access; treat that as no wallet.
   }
-  if (!eth?.request) return;
-  const list: Eip1193Provider[] = Array.isArray(eth.providers) && eth.providers.length ? eth.providers : [eth];
-  for (const p of list) {
-    if (!p?.request) continue;
+  return out.filter((p) => p?.request);
+}
+
+function scanLegacy() {
+  for (const p of legacyProviders()) {
     const id = legacyId(p);
     const known = KNOWN_WALLETS.find((w) => w.id === id);
     add({ id, name: known?.name ?? 'Browser wallet', provider: p, via: 'window.ethereum' });
   }
+}
+
+/**
+ * The older-style provider for one known wallet, for wallets that don't announce themselves over EIP-6963.
+ * Used as the target of that wallet's injected connector.
+ */
+export function findLegacyProvider(id: KnownWallet): Eip1193Provider | undefined {
+  if (typeof window === 'undefined') return undefined;
+  if (id === 'okx') {
+    const okx = (window as any).okxwallet;
+    if (okx?.request) return okx;
+  }
+  return legacyProviders().find((p) => legacyId(p) === id);
+}
+
+/** Whether this browser exposes any injected wallet at all (window.ethereum or an announced provider). */
+export function hasInjectedWallet() {
+  if (typeof window === 'undefined') return false;
+  return wallets.length > 0 || legacyProviders().length > 0;
 }
 
 /** Starts listening. Safe to call repeatedly; does nothing on the server. */

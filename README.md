@@ -26,30 +26,37 @@ npm run build && npm start
 
 ### Wallet connection
 
-Atrium uses wagmi 2, viem and RainbowKit 2, with RainbowKit's dark theme tuned to the terminal (teal accent, `#141414` modal, `#2A2A2A` borders). Configuration lives in `lib/wagmi.ts` and `components/providers/AppProviders.tsx`.
+Connecting goes through Atrium's own modal, `components/wallet/ConnectWalletModal.tsx`, built on wagmi 2 and viem. Its layout and measurements follow RainbowKit's phone sheet: "Connect a Wallet" with a row of wallet logos on a lighter band, then "What is a Wallet?" with **Get a Wallet** and **Learn More**. Phones get a bottom sheet; wider screens get the same card centred. RainbowKit can only recolour its own modal, so it now supplies just the account menu behind the address chip in the top bar.
 
-| Wallet | Without a project ID | With `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` |
-| --- | --- | --- |
-| MetaMask (extension) | Yes, when installed | Yes |
-| Rabby | Yes, when installed | Yes |
-| Trust Wallet (extension) | Yes, when installed | Yes |
-| Coinbase Wallet (extension, app or smart wallet) | Yes | Yes |
-| Any other extension that announces itself (Phantom, OKX, Brave and others) | Yes | Yes |
-| MetaMask Mobile, Trust Wallet app, any WalletConnect wallet | No | Yes, by QR code or deep link |
+Every supported wallet is always listed, on phones and desktop alike: **Browser Wallet**, **MetaMask**, **OKX Wallet**, **Coinbase**, **Rabby** and **Trust Wallet**, in that order. Any other wallet that announces itself (Phantom, Brave and others) is added with its own icon, and **WalletConnect** comes last once `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. They sit in a four-column grid that wraps into rows, so nothing is hidden or scrolled out of view at any width down to 320px.
 
-How installed wallets are found (`lib/walletDetect.ts`):
+What tapping a wallet does:
 
-- **EIP-6963 first.** Every modern extension announces itself, so MetaMask, Rabby and Trust can all be installed at once and each connects to the right one, whichever of them owns `window.ethereum`. wagmi's `multiInjectedProviderDiscovery` adds any other announcing wallet to the modal.
-- **Legacy fallback.** `window.ethereum` and its `providers` list are read for older extensions and in-app wallet browsers, with Rabby, Trust and Coinbase told apart from MetaMask by their own flags.
-- **Late injection.** Discovery reruns on `ethereum#initialized` and shortly after load, so a slow extension still shows up.
+| Wallet | Installed in this browser | Not installed, desktop | Not installed, phone |
+| --- | --- | --- | --- |
+| Browser Wallet | Connects to whichever wallet owns `window.ethereum` | Explains how to add one | Explains that phone browsers don't hold wallets |
+| MetaMask | Connects to MetaMask's extension | Link to the extension for this browser | Opens Atrium inside the MetaMask app's browser |
+| OKX Wallet | Connects to OKX's extension | Link to the extension for this browser | Opens Atrium inside the OKX app's browser |
+| Coinbase | Connects to the extension | Coinbase's Smart Wallet sign-in window | Coinbase's Smart Wallet sign-in window |
+| Trust Wallet | Connects to its extension | Link to the extension for this browser | Opens Atrium inside the Trust Wallet app's browser |
+| Rabby | Connects to its extension | Link to the extension for this browser | Explains how to open Atrium in the Rabby app, with a link to get it |
+| WalletConnect (with a project ID) | QR code on desktop, wallet list on phones | | |
 
-Without a project ID there's no relay for QR codes, so wallets that aren't installed are left out of the modal rather than opening a QR screen that can't work. Coinbase Wallet is always offered, because its smart wallet needs no extension. The connect screen also lists which wallets it found in this browser.
+While a wallet is asked to connect, a teal ring runs around its logo and the lower section explains what to approve. Declined requests, a request already open in the wallet and a wallet that doesn't answer each get a plain message with **Try again**. **Get a Wallet** lists download links for this browser or phone (App Store on iOS, Google Play on Android, the right extension store on desktop). **Learn More** opens ethereum.org's guide to wallets.
+
+How installed wallets are found (`lib/walletDetect.ts`, used by `lib/wagmi.ts`):
+
+- **EIP-6963 first.** Every modern extension announces itself, so MetaMask, OKX, Rabby and Trust can all be installed at once and each tile connects to the right one, whichever of them owns `window.ethereum`. wagmi's `multiInjectedProviderDiscovery` turns each announcement into its own connector.
+- **Legacy fallback.** `window.ethereum`, its `providers` list and OKX's `window.okxwallet` are read for older extensions and in-app wallet browsers, with each wallet told apart by its own flags. Each known wallet has a matching `injected` connector for this case.
+- **Late injection.** Discovery reruns on `ethereum#initialized`, shortly after load and whenever the modal opens, so a slow extension still shows up.
 
 The connection persists across reloads (wagmi reconnects silently), and a successful connection from any `/app` route lands on the dashboard.
 
 If a wallet that is installed doesn't appear, check that the extension is allowed to run on the site (some, like Rabby and MetaMask, have per-site access settings), and that the app isn't inside an iframe, where many extensions don't inject.
 
-To enable mobile wallets, create a free project ID at https://cloud.reown.com, add `localhost` and your production domain to its allowed origins, and put it in `.env.local`:
+Wallet logos are the official marks, taken from RainbowKit (MIT License, Copyright (c) 2024 Rainbow) and embedded in `lib/walletIcons.ts`. Names, download links and phone app links live in `lib/wallets.ts`.
+
+To also offer WalletConnect (any mobile wallet, by QR code or deep link), create a free project ID at https://cloud.reown.com, add `localhost` and your production domain to its allowed origins, and put it in `.env.local`:
 
 ```bash
 cp .env.example .env.local
@@ -107,7 +114,8 @@ components/
 ├── architecture/ LayerDiagram and architecture sections
 ├── motion/       RouteTransition, Magnetic, ScrollProgress
 ├── site/         Public header, footer, Reveal / Stagger / MaskLines
-├── providers/    Wagmi, RainbowKit, React Query, store hydration, TerminalTheme
+├── providers/    Wagmi, RainbowKit (account menu), React Query, store hydration, TerminalTheme
+├── wallet/       ConnectWalletModal, useWalletOptions, walletModalStore
 └── ui/           Button, Panel, Badge, Dialog, Toggle, SegmentedControl, Skeleton, Toaster, Icons, Logo
 
 lib/
@@ -121,7 +129,9 @@ lib/
 ├── motion.ts       Easing curves, springs and shared variants
 ├── series.ts       Seeded equity history for the chart, ending at live equity
 ├── walletDetect.ts Installed-wallet discovery (EIP-6963 and window.ethereum)
-└── wagmi.ts        Wallet configuration
+├── wallets.ts      Wallets the connect modal offers: names, download and app links
+├── walletIcons.ts  Official wallet logos as data URIs
+└── wagmi.ts        Wallet connectors and chains
 
 store/
 ├── useAtriumStore.ts   Single Zustand store

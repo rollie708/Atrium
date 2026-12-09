@@ -301,3 +301,28 @@
     background-size: 100% 2px;
   }
 }
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Connect modal: the ring that runs around a wallet's logo while it is asked to connect. */
+@keyframes wallet-snake {
+  to {
+    stroke-dashoffset: -281;
+  }
+}
+.wallet-snake {
+  stroke-dasharray: 94 187;
+  animation: wallet-snake 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallet-snake {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.6;
+  }
+}
