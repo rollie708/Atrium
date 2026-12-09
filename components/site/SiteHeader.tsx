@@ -7,6 +7,7 @@ import { Magnetic } from '@/components/motion/Magnetic';
 import { ScrollProgress } from '@/components/motion/ScrollProgress';
 import { buttonClasses } from '@/components/ui/buttonStyles';
 import { Logo } from '@/components/ui/Logo';
+import { XIconLink } from '@/components/ui/XLink';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
@@ -50,11 +51,14 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Magnetic className="ml-auto" max={8}>
-          <Link href="/app" className={buttonClasses('dark', 'md', 'uppercase tracking-[0.06em]')}>
-            Access app
-          </Link>
-        </Magnetic>
+        <div className="ml-auto flex items-center gap-3">
+          <XIconLink />
+          <Magnetic max={8}>
+            <Link href="/app" className={buttonClasses('dark', 'md', 'uppercase tracking-[0.06em]')}>
+              Access app
+            </Link>
+          </Magnetic>
+        </div>
       </div>
       <ScrollProgress className="absolute inset-x-0 -bottom-[2px]" />
     </header>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId } from 'react';
 import { Logo } from '@/components/ui/Logo';
+import { XIconLink } from '@/components/ui/XLink';
 import { cn } from '@/lib/cn';
 import { fmtRelative } from '@/lib/format';
 import { springLayout } from '@/lib/motion';
@@ -115,13 +116,16 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="mt-auto space-y-3 pt-6">
         <AgentStatus />
-        <Link
-          href="/architecture"
-          onClick={onNavigate}
-          className="block rounded-md px-2 py-3 text-[13px] text-faint transition-colors hover:text-ink lg:py-1 lg:text-[12px]"
-        >
-          How Atrium is built
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/architecture"
+            onClick={onNavigate}
+            className="block rounded-md px-2 py-3 text-[13px] text-faint transition-colors hover:text-ink lg:py-1 lg:text-[12px]"
+          >
+            How Atrium is built
+          </Link>
+          <XIconLink size="sm" placement="above" className="mr-1" />
+        </div>
       </div>
     </div>
   );

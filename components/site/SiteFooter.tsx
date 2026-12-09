@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Logo, LogoMark } from '@/components/ui/Logo';
+import { XLogo } from '@/components/ui/XLink';
+import { X_HANDLE, X_URL } from '@/lib/brand';
 
 const LINKS = [
   { href: '/#product', label: 'Product' },
@@ -19,6 +21,18 @@ export function SiteFooter() {
           <p className="mt-6 text-[15px] leading-[1.6] text-white/60">
             A multi-chain AI trading desk for traders who hold positions on more than one chain.
           </p>
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group mt-7 inline-flex min-h-11 items-center gap-3 text-[14px] font-medium text-white/75 transition-colors hover:text-white"
+          >
+            <span className="flex size-10 items-center justify-center rounded-[10px] border border-white/20 text-white transition-colors duration-300 group-hover:border-primary group-hover:bg-primary group-hover:text-[#0a0a0a]">
+              <XLogo size={15} />
+            </span>
+            <span className="link-draw pb-0.5">{X_HANDLE}</span>
+            <span className="sr-only">Atrium on X (opens in a new tab)</span>
+          </a>
         </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-14 text-[15px] font-medium sm:gap-y-3 sm:text-[14px]">

@@ -116,7 +116,7 @@ components/
 ├── site/         Public header, footer, Reveal / Stagger / MaskLines
 ├── providers/    Wagmi, RainbowKit (account menu), React Query, store hydration, TerminalTheme
 ├── wallet/       ConnectWalletModal, useWalletOptions, walletModalStore
-└── ui/           Button, Panel, Badge, Dialog, Toggle, SegmentedControl, Skeleton, Toaster, Icons, Logo
+└── ui/           Button, Panel, Badge, Dialog, Toggle, SegmentedControl, Skeleton, Toaster, Icons, Logo, XLink
 
 lib/
 ├── types.ts        Domain types
@@ -180,6 +180,10 @@ The public site is light. Everything under `/app` is a dark trading terminal. It
 | Text on teal | `#0A0A0A` |
 
 Status keeps the same shape language as the site, inverted: breached is a solid light square with the value as a light chip, losses are light with a true minus sign. Panels are split into cells by 1px `#2A2A2A` gaps rather than spacing, which gives the dense, segmented look of a trading desk. Chain colours are CSS variables (`--color-chain-*`) so the chain dots step correctly on either ground.
+
+### Social
+
+The official X account, [@atriumdesk](https://x.com/atriumdesk), is linked from the site header (beside Access app), the footer and the app sidebar. The handle and URL live in `lib/brand.ts` (`X_HANDLE`, `X_URL`); the link component and the X mark (from Simple Icons, CC0) are in `components/ui/XLink.tsx`.
 
 ### Logo
 
