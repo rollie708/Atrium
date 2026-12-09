@@ -1,0 +1,303 @@
+@import "tailwindcss";
+
+@theme {
+  /* Two colours and neutrals: teal #0D9488, white #FFFFFF / #F7F7F7, near-black #0A0A0A, muted #525252. */
+  --color-bg: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-elevated: #efefef;
+  --color-line: #e5e5e5;
+  --color-line-strong: #d4d4d4;
+  --color-primary: #0d9488;
+  /* Same teal, one step deeper, only for small teal text on white (AA contrast). */
+  --color-primary-strong: #0b7a70;
+  --color-primary-hover: #0a0a0a;
+  --color-primary-soft: #e6f4f3;
+  --color-on-primary: #0a0a0a;
+  --color-ink: #0a0a0a;
+  /* Text on an ink-filled chip or button: white on the light site, near-black in the dark app. */
+  --color-on-ink: #ffffff;
+  --color-muted: #525252;
+  --color-faint: #737373;
+  /* Status uses fill and shape, not extra hues: breached is solid black, approaching is outlined, within is teal. */
+  --color-danger: #0a0a0a;
+  --color-success: #0b7a70;
+  --color-caution: #525252;
+  /* Backdrop behind dialogs and drawers */
+  --color-scrim: rgb(10 10 10 / 0.25);
+
+  --shadow-panel: 0 1px 2px rgb(10 10 10 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(10 10 10 / 0.05), 0 16px 40px -20px rgb(10 10 10 / 0.22);
+  --shadow-overlay: 0 1px 3px rgb(10 10 10 / 0.08), 0 40px 90px -30px rgb(10 10 10 / 0.4);
+
+  --font-sans: var(--font-geist-sans), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-live: live 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-marquee-fast: marquee 38s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes live {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    70%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  @keyframes breathe-slow {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+/*
+ * The app (/app and below) is a dark trading terminal. Its layout sets data-theme="terminal" on <html>
+ * and on its own root, so every surface, portal and native control inside it switches together.
+ * The public site never sets the attribute and keeps the light values above.
+ */
+:root {
+  /* Chain identity, used only through inline styles, so it lives outside @theme
+     (Tailwind drops theme variables that no utility references).
+     Neutrals step in lightness so they stay apart on either ground. */
+  --color-chain-hyperliquid: #0d9488;
+  --color-chain-solana: #0a0a0a;
+  --color-chain-ethereum: #525252;
+  --color-chain-base: #8a8a8a;
+}
+
+[data-theme='terminal'] {
+  color-scheme: dark;
+  --color-bg: #0a0a0a;
+  --color-surface: #141414;
+  --color-elevated: #1a1a1a;
+  --color-line: #2a2a2a;
+  --color-line-strong: #3a3a3a;
+  --color-primary: #0d9488;
+  /* Small teal text: lighter teal so it clears 4.5:1 on panels and on teal-tinted chips. */
+  --color-primary-strong: #2dd4bf;
+  --color-primary-hover: #f5f5f5;
+  --color-primary-soft: rgb(13 148 136 / 0.16);
+  --color-on-primary: #0a0a0a;
+  --color-ink: #f5f5f5;
+  --color-on-ink: #0a0a0a;
+  --color-muted: #a3a3a3;
+  --color-faint: #808080;
+  --color-danger: #f5f5f5;
+  --color-success: #2dd4bf;
+  --color-caution: #a3a3a3;
+  --color-scrim: rgb(0 0 0 / 0.66);
+  --color-chain-hyperliquid: #0d9488;
+  --color-chain-solana: #e5e5e5;
+  --color-chain-ethereum: #a3a3a3;
+  --color-chain-base: #6b6b6b;
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 60px -24px rgb(0 0 0 / 0.85);
+  --shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 40px 100px -30px rgb(0 0 0 / 0.9);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+/* Range input used by the rule editor */
+.range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+}
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-primary) 0,
+    var(--color-primary) var(--fill, 50%),
+    var(--color-line-strong) var(--fill, 50%)
+  );
+}
+.range::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-line-strong);
+}
+.range::-moz-range-progress {
+  height: 2px;
+  background: var(--color-primary);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 1px 3px rgb(12 19 18 / 0.16);
+  transition: transform 150ms var(--ease-out-quint);
+}
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.range:focus-visible {
+  outline: none;
+}
+/* On touch screens the slider gets a 44px-tall hit area and a thumb big enough to grab. */
+@media (pointer: coarse) {
+  .range {
+    height: 44px;
+  }
+  .range::-webkit-slider-thumb {
+    margin-top: -12px;
+    width: 26px;
+    height: 26px;
+  }
+  .range::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+}
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Uppercase display type: tight, heavy, dominant. */
+@utility display {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+/* A line that draws itself under a link on hover. */
+/*
+ * Touch hit area. On coarse pointers, an invisible layer extends the element's hit area to at least
+ * 44 x 44px around its centre without changing its size. Pair with `relative` (or any positioned
+ * class), and keep it off elements that clip their own overflow.
+ */
+@utility tap {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+@utility link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition: background-size 380ms var(--ease-out-quint);
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 2px;
+  }
+}
